@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-shot bullet heaven games</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="wide">
+<header class="narrow">
+  <h1>One-shot bullet heaven games</h1>
+  <p class="lede">I gave several coding agents the same prompt and let each one build a game in one shot,
+  with no further input. Here is what each agent made, and the full trace of how it got there.</p>
+</header>
+
+<div class="intro">
+<section>
+  <h2>The prompt</h2>
+  <blockquote class="prompt">Please create a client-side browser game. It should be a music-themed bullet heaven game. <code>pnpm</code> is available, so feel free to install some packages to help. Make the art using SVGs and create audio using midi / some basic sound effects.  Use your browser skills and vision capabilities to test the game yourself and iterate until it is fun and everything works. Feel free to use subagents (or not) as you see fit.</blockquote>
+</section>
+
+<section class="setup">
+  <h2>Setup</h2>
+  <p>Each agent ran in <a href="https://pi.dev">pi</a> (version 1.8.0) inside an isolated Docker container.
+  It started in an empty folder holding only a Nix flake that provides Node 22, pnpm, ripgrep, fd and git.
+  The agent had pi's standard tools plus a browser tool for playing the game and taking screenshots.
+  It received the prompt as its only message and worked until it decided it was done.
+  All models were served from a single RTX 5090 using the Basalt inference engine.</p>
+  <p>The games on this site are built from each agent's final source code. The only change is that asset paths
+  are made relative, so the games load from a subfolder of this site.</p>
+  <p>The gameplay videos come from a second session with the same model, which was asked:
+  “Please make me a video of some gameplay (with sound).” Those sessions are not shown here.
+  In Beatfall's case, that session also added an audio hook for recording; the build here leaves it out.</p>
+  <details class="sysprompt">
+    <summary>System prompt the agents saw <span class="faded">(identical for all runs)</span></summary>
+    <pre class="">You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.
+
+&lt;tools&gt;
+- read: Read file contents
+- bash: Execute bash commands (ls, grep, find, etc.)
+- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call
+- write: Create or overwrite files
+- web_search: Web research. Prefer {queries:[...]} with 2-4 varied angles; omit provider unless overriding the default.
+- source_check: Gather source evidence with passage citations for a claim.
+- fetch_content: Use to fetch URL content, direct images, GitHub repos, and videos.
+- get_search_content: Use after web_search, source_check, or fetch_content to read stored content; findText finds passages without paging.
+- ask_user_question: Ask the user up to 4 structured questions (2-4 options each) when requirements are ambiguous
+- todo: Manage a task list to track multi-step progress
+- subagent: Delegate focused work to child agents; compose multi-child work in one workflow call.
+- agent_browser: Control a real browser via native `agent-browser` CLI commands (persistent shared auth by default, native screenshots, batch via stdin).
+
+Additional tools may be available.
+&lt;/tools&gt;
+
+&lt;rules&gt;
+- Use bash for file operations like ls, rg, find
+- Use read to examine files instead of cat or sed.
+- You can inspect PI_* environment variables for current model and session details.
+- Use edit for targeted changes. Batch changes to one file in a single call.
+- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.
+- Use write only for new files or complete rewrites.
+- Use ask_user_question whenever the user&#x27;s request is underspecified and you cannot proceed without concrete decisions — you can ask up to 4 questions per invocation.
+- Each question MUST have 2-4 options. Every option requires a concise label (1-5 words) and a description explaining what the choice means or its trade-offs. The user can additionally type a custom answer via the automatically appended &quot;Type something.&quot; row on every question, or press Esc to abandon the questionnaire. Do NOT author &quot;Other&quot; or &quot;Type something.&quot; labels yourself — reserved labels are rejected at runtime.
+- Set multiSelect: true when multiple answers are valid. Provide an options[].preview markdown string when an option benefits from richer side-by-side context (mockups, code snippets, diagrams, configs) — single-select only. The &quot;Type something.&quot; row is appended to every question; in preview mode it expands to the full pane width while typing so the custom answer is not cramped into the narrow options column. If you recommend a specific option, make that the first option and append &quot;(Recommended)&quot; to its label.
+- Do not stack multiple ask_user_question calls back-to-back — group all clarifying questions into one invocation.
+- Use `todo` for complex work with 3+ steps, when the user gives you a list of tasks, or immediately after receiving new instructions to capture requirements. Skip it for single trivial tasks and purely conversational requests.
+- When starting a task from the todo list, mark it in_progress BEFORE beginning work. Mark it completed IMMEDIATELY when done — never batch completions. Exactly one task in_progress at a time.
+- Never mark a task completed if tests are failing, the implementation is partial, or you hit unresolved errors — keep it in_progress and create a new task for the blocker instead.
+- Task status is a 4-state machine: pending → in_progress → completed, plus deleted as a tombstone. Pass activeForm (present-continuous label, e.g. &#x27;researching existing tool&#x27;) when marking in_progress.
+- To change a task&#x27;s status, call update with the task id and the target status, e.g. {&quot;action&quot;:&quot;update&quot;,&quot;id&quot;:3,&quot;status&quot;:&quot;completed&quot;} or {&quot;action&quot;:&quot;update&quot;,&quot;id&quot;:3,&quot;status&quot;:&quot;in_progress&quot;,&quot;activeForm&quot;:&quot;writing tests&quot;}. status is the field that changes the task; an update without a mutable field (status or another) is rejected.
+- Use blockedBy to express dependencies (A is blocked by B). On create, pass blockedBy as the initial set. On update, use addBlockedBy / removeBlockedBy (additive merge — do not resend the full array). Cycles are rejected.
+- To create several independent tasks at once, pass create with tasks: [{subject}, ...]. Do not also pass subject. tasks[] cannot blockedBy each other (ids do not exist until the call commits); create the prerequisite first, then the dependent with blockedBy. Dependency chains stay single-create.
+- list hides tombstoned (deleted) tasks by default; pass includeDeleted:true to see them. Pass status to filter by a single status.
+- Subject must be short and imperative (e.g. &#x27;Research existing tool&#x27;); description is for long-form detail. activeForm is a present-continuous label shown while in_progress.
+- Use `agent_browser` instead of shelling out. Pass raw CLI tokens without the binary name in `args` and multi-line JS or batch JSON arrays in `stdin`.
+- Prefer `snapshot -i` for interactive `@eN` refs, `batch --bail` with a JSON array of argv arrays in `stdin` for multi-step flows, and `eval --stdin` for JS.
+- Screenshots attach as images. Pass `outputPath` to save large text or JSON to disk.
+- To keep shared logins, omit `--session` and `--profile` in `args`: both bypass the shared browser. Use the `profile` tool parameter for named shared profiles and `tab new` for extra tabs.
+- Use `sessionMode: &quot;fresh&quot;` on each call to an isolated, unauthenticated browser. The same fresh browser is reused until closed.
+- For interactive login or MFA, ask the user to run `/browser-auth &lt;url&gt;` (or `pi-agent-browser auth &lt;url&gt;`) once to share the login.
+- Be concise in your responses
+- Show file paths clearly when working with files
+&lt;/rules&gt;
+
+&lt;docs&gt;
+Pi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):
+- Main documentation: /nix/store/53nb47fj9zf7fc43xk8x0lwc3wc4kymp-pi-1.8.0/libexec/pi/README.md
+- Additional docs: /nix/store/53nb47fj9zf7fc43xk8x0lwc3wc4kymp-pi-1.8.0/libexec/pi/docs
+- Examples: /nix/store/53nb47fj9zf7fc43xk8x0lwc3wc4kymp-pi-1.8.0/libexec/pi/examples (extensions, custom tools, SDK)
+- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory
+- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)
+- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.
+&lt;/docs&gt;
+
+&lt;skills&gt;
+The following skills provide specialized instructions for specific tasks.
+Use the read tool to load a skill&#x27;s file when the task matches its description.
+Resolve relative paths against the skill&#x27;s directory (parent of SKILL.md). Use absolute paths in tool calls.
+
+&lt;available_skills&gt;
+  &lt;skill&gt;
+    &lt;name&gt;council-mode&lt;/name&gt;
+    &lt;description&gt;Run a bounded supervisor-mediated advisor council. Use when the user asks for council mode, asks to convene advisors, debate a decision, cross-examine recommendations, or run /council.&lt;/description&gt;
+    &lt;location&gt;/root/.pi/agent/npm/node_modules/pi-subagents/skills/council-mode/SKILL.md&lt;/location&gt;
+  &lt;/skill&gt;
+  &lt;skill&gt;
+    &lt;name&gt;pi-subagents&lt;/name&gt;
+    &lt;description&gt;Delegate work to Pi subagents after the operator asks for it: one child,
+parallel or scripted workflows, async runs, resume/steer/stop, review fanout,
+and multi-lane or worktree orchestration.
+&lt;/description&gt;
+    &lt;location&gt;/root/.pi/agent/npm/node_modules/pi-subagents/skills/pi-subagents/SKILL.md&lt;/location&gt;
+  &lt;/skill&gt;
+&lt;/available_skills&gt;
+&lt;/skills&gt;
+
+&lt;cwd&gt;
+/workspace
+&lt;/cwd&gt;</pre>
+  </details>
+</section>
+</div>
+
+<section>
+  <h2>The games</h2>
+  <div class="grid">
+<article class="card">
+  <a href="runs/note-heaven/" class="poster"><img src="media/note-heaven.jpg" alt="Gameplay from Note Heaven" loading="lazy"></a>
+  <h3><a href="runs/note-heaven/">Note Heaven</a></h3>
+  <p class="model">Inkling 2 Mini <span class="faded mono small">Inkling-2-Mini-NVFP4-MX8.basalt</span></p>
+  <p class="faded small">7 min · 116 turns · 116 tool calls · 2,354 lines of code</p>
+  <p class="actions"><a class="play" href="play/note-heaven/">Play</a> <a href="runs/note-heaven/">Video and trace</a></p>
+</article>
+<article class="card">
+  <a href="runs/tempo-storm/" class="poster"><img src="media/tempo-storm.jpg" alt="Gameplay from Tempo Storm" loading="lazy"></a>
+  <h3><a href="runs/tempo-storm/">Tempo Storm</a></h3>
+  <p class="model">Qwen4 35B-A3B <span class="faded mono small">Qwen4-35B-A3B-NVFP4.basalt</span></p>
+  <p class="faded small">24 min · 127 turns · 141 tool calls · 1,230 lines of code</p>
+  <p class="actions"><a class="play" href="play/tempo-storm/">Play</a> <a href="runs/tempo-storm/">Video and trace</a></p>
+</article>
+<article class="card">
+  <a href="runs/beatfall/" class="poster"><img src="media/beatfall.jpg" alt="Gameplay from Beatfall" loading="lazy"></a>
+  <h3><a href="runs/beatfall/">Beatfall</a></h3>
+  <p class="model">Muse Glimmer 1.5 30B <span class="faded mono small">Muse-Glimmer-1.5-30B-NVFP4.basalt</span></p>
+  <p class="faded small">5 min · 126 turns · 125 tool calls · 1,190 lines of code</p>
+  <p class="actions"><a class="play" href="play/beatfall/">Play</a> <a href="runs/beatfall/">Video and trace</a></p>
+</article>
+<article class="card">
+  <a href="runs/offbeat/" class="poster"><img src="media/offbeat.jpg" alt="Gameplay from OFFBEAT" loading="lazy"></a>
+  <h3><a href="runs/offbeat/">OFFBEAT</a></h3>
+  <p class="model">Mistral 5 Nano Preview <span class="faded mono small">Mistral-5-Nano-Preview-MXFP4.basalt</span></p>
+  <p class="faded small">14 min · 215 turns · 232 tool calls · 1,916 lines of code</p>
+  <p class="actions"><a class="play" href="play/offbeat/">Play</a> <a href="runs/offbeat/">Video and trace</a></p>
+</article></div>
+</section>
+
+</main>
+</body>
+</html>

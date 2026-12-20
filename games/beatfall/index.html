@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Beatfall — Music Bullet Heaven</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="vignette"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="top-bar">
+        <div class="stat"><span id="level">LV 1</span><span id="timer">0:00</span></div>
+        <div id="xp-wrap"><div id="xp-fill"></div><span id="xp-label">XP</span></div>
+        <div class="stat"><span id="kills">☠ 0</span><span id="score">SCORE 0</span></div>
+      </div>
+      <div id="hp-wrap"><div id="hp-fill"></div><span id="hp-text">100 / 100</span></div>
+      <div id="weapon-bar"></div>
+      <div id="hint">WASD / Arrows to move · P pause · M mute</div>
+    </div>
+    <div id="boss-bar" class="hidden"><span>★ THE DROP GOD ★</span><div id="boss-track"><div id="boss-fill"></div></div></div>
+
+    <!-- Menu -->
+    <div id="menu" class="overlay">
+      <div class="panel">
+        <div class="logo-note">♫</div>
+        <h1>BEATFALL</h1>
+        <p class="tagline">A music-themed bullet heaven. Survive the swarm, level up on the beat, and drop the bass.</p>
+        <div class="howto">
+          <p>♪ <b>Move</b> with WASD / Arrow keys — your weapons fire automatically.</p>
+          <p>♫ Collect <b>note gems</b> to level up and pick weapons &amp; passives.</p>
+          <p>♩ Waves escalate — <b>bosses arrive every 2 minutes</b>. Don't go off-key.</p>
+          <p>♬ Real MIDI-style sequencer: the track intensifies as the horde grows.</p>
+        </div>
+        <button id="start-btn" class="big-btn">▶ &nbsp;START THE SHOW</button>
+        <div class="menu-row">
+          <button id="midi-btn" class="small-btn">⬇ Download theme (.mid)</button>
+          <button id="mute-btn" class="small-btn" title="Toggle sound (M)">♪</button>
+        </div>
+        <p class="foot">All art is hand-made SVG · Audio is a live WebAudio MIDI sequencer</p>
+      </div>
+    </div>
+
+    <!-- Level up -->
+    <div id="levelup" class="overlay hidden">
+      <h2>LEVEL UP! ♪ Pick a power</h2>
+      <div id="cards"></div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel">
+        <h2>❚❚ PAUSED</h2>
+        <p class="tagline">Taking a breather between bars…</p>
+        <button id="resume-btn" class="big-btn">▶ RESUME</button>
+        <button id="quit-btn" class="small-btn">Quit to menu</button>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="gameover" class="overlay hidden">
+      <div class="panel">
+        <div class="logo-note">✖</div>
+        <h1>OFF KEY…</h1>
+        <p id="final-stats" class="tagline"></p>
+        <button id="restart-btn" class="big-btn">▶ &nbsp;PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <div id="joy-base"><div id="joy-knob"></div></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

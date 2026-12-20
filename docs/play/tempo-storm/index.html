@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tempo Storm — a musical bullet heaven</title>
+  <style>*{box-sizing:border-box;margin:0;padding:0}html,body{color:#eee;background:#0b0b1a;width:100%;height:100%;font-family:Trebuchet MS,Segoe UI,sans-serif;overflow:hidden}#game-root{position:fixed;inset:0}svg#stage{width:100%;height:100%;display:block}.overlay{z-index:10;background:#080818d1;flex-direction:column;justify-content:center;align-items:center;display:flex;position:fixed;inset:0}.hidden{display:none!important}h1.title{letter-spacing:4px;background:linear-gradient(#ffd75e,#ff8b3d);color:#0000;text-shadow:0 0 40px #ffb43c40;-webkit-background-clip:text;background-clip:text;font-size:64px}.subtitle{color:#9aa0c8;margin-top:6px;font-size:18px}.hint{color:#cdd3ff;text-align:center;margin-top:26px;font-size:15px;line-height:1.7}.btn{letter-spacing:2px;color:#101024;cursor:pointer;background:linear-gradient(#ffd75e,#ffab40);border:none;border-radius:10px;margin-top:28px;padding:14px 44px;font-size:22px;font-weight:700;transition:transform .1s;box-shadow:0 6px 24px #ffab4059}.btn:hover{transform:scale(1.06)}#hud{pointer-events:none;z-index:5;position:fixed;inset:0}#xpbar-wrap{background:#ffffff14;height:14px;position:absolute;top:0;left:0;right:0}#xpbar{background:linear-gradient(90deg,#42d6ff,#7b61ff);width:0%;height:100%;box-shadow:0 0 12px #5aa0ffcc}#topbar{text-shadow:0 2px 4px #000;justify-content:center;gap:40px;font-size:20px;display:flex;position:absolute;top:22px;left:0;right:0}#topbar .stat b{color:#ffd75e}#hpbar-wrap{background:#ffffff1a;border:1px solid #ffffff40;border-radius:9px;width:340px;height:18px;position:absolute;bottom:18px;left:50%;overflow:hidden;transform:translate(-50%)}#hpbar{background:linear-gradient(90deg,#ff5d73,#ff9d6b);width:100%;height:100%;transition:width .15s}#hplabel{color:#ffb9c4;text-shadow:0 1px 3px #000;font-size:13px;position:absolute;bottom:40px;left:50%;transform:translate(-50%)}#weaponbar{gap:8px;display:flex;position:absolute;bottom:14px;right:16px}.wicon{background:#ffffff14;border:1px solid #fff3;border-radius:8px;justify-content:center;align-items:center;width:44px;height:44px;display:flex}.wicon svg{width:34px;height:34px}#beatdot{opacity:.25;background:#ffd75e;border-radius:50%;width:22px;height:22px;position:absolute;bottom:24px;left:22px}#combo{color:#7bffb0;text-shadow:0 0 14px #5affa099;opacity:0;font-size:26px;font-weight:700;transition:opacity .2s;position:absolute;top:70px;left:50%;transform:translate(-50%)}#pausemark{z-index:9;letter-spacing:6px;color:#ffd75e;text-shadow:0 0 30px #ffd75e80;background:#08081899;justify-content:center;align-items:center;font-size:54px;display:flex;position:fixed;inset:0}#levelup h2{color:#ffd75e;text-shadow:0 0 24px #ffd75e80;margin-bottom:4px;font-size:40px}#levelup .subtitle{margin-bottom:24px}#cards{gap:18px;display:flex}.card{cursor:pointer;text-align:center;pointer-events:auto;background:linear-gradient(#1c2140,#14172e);border:1px solid #4a5590;border-radius:14px;width:230px;padding:20px 16px;transition:transform .12s,border-color .12s,box-shadow .12s}.card:hover{border-color:#ffd75e;transform:translateY(-6px)scale(1.03);box-shadow:0 10px 30px #ffd75e40}.card .cicon{justify-content:center;align-items:center;height:74px;display:flex}.card .cicon svg{width:64px;height:64px}.card h3{color:#ffe9a8;margin:8px 0 6px;font-size:19px}.card p{color:#aab1dd;font-size:13.5px;line-height:1.45}.card .lvl{color:#7bffb0;letter-spacing:1px;margin-top:10px;font-size:12px}#gameover h2{color:#ff5d73;font-size:52px}#finalstats{color:#cdd3ff;text-align:center;margin-top:14px;font-size:20px;line-height:1.8}</style>
+  <script type="module" crossorigin src="./assets/index-9M_opaXh.js"></script>
+</head>
+<body>
+  <div id="game-root">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+      <defs id="defs"></defs>
+      <g id="camera">
+        <g id="floor"></g>
+        <g id="fx-back"></g>
+        <g id="entities"></g>
+        <g id="fx-front"></g>
+      </g>
+      <g id="screenfx"></g>
+    </svg>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div id="xpbar-wrap"><div id="xpbar"></div></div>
+    <div id="topbar">
+      <span class="stat">⏱ <b id="timer">0:00</b></span>
+      <span class="stat">🎵 <b id="kills">0</b></span>
+      <span class="stat">Lv <b id="lvl">1</b></span>
+    </div>
+    <div id="combo"></div>
+    <div id="hplabel">HP <span id="hptext">100</span></div>
+    <div id="hpbar-wrap"><div id="hpbar"></div></div>
+    <div id="weaponbar"></div>
+    <div id="beatdot"></div>
+  </div>
+
+  <div id="pausemark" class="hidden">⏸ PAUSED<div style="font-size:16px;letter-spacing:1px;margin-left:18px;color:#9aa0c8">Esc / P to resume</div></div>
+
+  <div id="start" class="overlay">
+    <h1 class="title">🎼 TEMPO STORM</h1>
+    <div class="subtitle">a musical bullet heaven</div>
+    <div class="hint">
+      The Noise is invading the orchestra. You are the last Maestro.<br>
+      <b>WASD / Arrow keys</b> to move — your music attacks automatically.<br>
+      Collect ♪ notes to level up. Survive the storm!<br>
+      <span style="color:#889">Esc / P pauses · music &amp; SFX are all synthesized live</span>
+    </div>
+    <button class="btn" id="startbtn">▶ CONDUCT</button>
+    <div class="hint" style="margin-top:14px; font-size:12px; color:#667">audio starts after you click (browser rule)</div>
+  </div>
+
+  <div id="levelup" class="overlay hidden">
+    <h2>♬ LEVEL UP!</h2>
+    <div class="subtitle">choose your next movement</div>
+    <div id="cards"></div>
+  </div>
+
+  <div id="gameover" class="overlay hidden">
+    <h2>THE CONCERT IS OVER</h2>
+    <div id="finalstats"></div>
+    <button class="btn" id="retrybtn">↻ ENCORE</button>
+  </div>
+
+</body>
+</html>
